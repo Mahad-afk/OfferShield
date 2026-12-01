@@ -40,3 +40,19 @@ def test_analyze_endpoint_rejects_extra_fields():
         json={"listing_text": "A sufficiently long listing description.", "admin": True},
     )
     assert response.status_code == 422
+
+
+def test_analyze_endpoint_rejects_too_short_listing():
+    response = client.post(
+        "/api/v1/analyze",
+        json={"listing_text": "Too short."},
+    )
+    assert response.status_code == 422
+
+
+def test_analyze_endpoint_rejects_oversized_listing():
+    response = client.post(
+        "/api/v1/analyze",
+        json={"listing_text": "x" * 20_001},
+    )
+    assert response.status_code == 422
