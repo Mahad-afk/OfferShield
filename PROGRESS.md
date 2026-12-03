@@ -10,3 +10,9 @@
 - Added `docs/OPERATIONS.md` with local checks, container smoke-test steps, release safety checks, and current roadmap scope.
 - No application code was changed in this run; GitHub Actions status for the latest commit was unavailable through the connected workflow-run endpoint.
 - Next focus: inspect the repository's deployment configuration and add only validated operational improvements.
+
+## 2026-12-03
+
+- Added `docs/DEPLOYMENT.md` to define the current no-cost deployment boundary, pre-deployment checks, smoke tests, secret handling, and release criteria.
+- Latest GitHub Actions backend-check run for the previous commit completed successfully.
+- Next focus: verify the repository's actual application layout before making any code or container changes.
