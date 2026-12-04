@@ -16,3 +16,10 @@
 - Added `docs/DEPLOYMENT.md` to define the current no-cost deployment boundary, pre-deployment checks, smoke tests, secret handling, and release criteria.
 - Latest GitHub Actions backend-check run for the previous commit completed successfully.
 - Next focus: verify the repository's actual application layout before making any code or container changes.
+
+
+## 2026-12-04
+
+- Added `docs/RELEASE_CHECKLIST.md` with source validation, container smoke-test, CI verification, runtime-safety, and rollback steps.
+- Confirmed the latest `Backend checks` workflow for commit `e02cb87e627468b1d401c34dec5a9d08a6e4eca2` completed successfully.
+- Next focus: inspect the repository's application files before making any runtime changes.
