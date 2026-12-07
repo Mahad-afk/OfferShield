@@ -345,7 +345,12 @@ def browser_checks(base_url: str, artifacts: Path | None) -> None:
             try:
                 no_js_page = no_js_context.new_page()
                 no_js_page.goto(base_url + "/")
-                expect(no_js_page.locator("#listing-fields")).to_be_disabled()
+                # Check the native fieldset attribute and its controls separately.
+                expect(no_js_page.locator("#listing-fields")).to_have_attribute("disabled", "")
+                controls = no_js_page.locator("#listing-form").locator("input, textarea, select, button")
+                assert controls.count() > 0, "The no-JavaScript form must contain controls"
+                for index in range(controls.count()):
+                    expect(controls.nth(index)).to_be_disabled()
                 expect(no_js_page.locator("noscript")).to_contain_text("API documentation")
             finally:
                 no_js_context.close()
