@@ -9,29 +9,23 @@ OfferShield is currently packaged as a backend API image and is not connected to
 Run these from the repository root:
 
 ```bash
-pytest
-ruff check .
-docker build -t offershield-api .
+python -m pip install -r backend/requirements-dev.txt
+(cd backend && python -m ruff check offershield tests ../scripts && python -m pytest -q)
+docker build -t offershield-api:local ./backend
 ```
 
 Do not publish an image or deploy if any check fails.
 
 ## Container smoke test
 
-Start the image locally:
+Run the same check used in CI:
 
 ```bash
-docker run --rm -p 8000:8000 offershield-api
+python scripts/smoke_container.py offershield-api:local
 ```
 
-In another shell, verify:
-
-```bash
-curl --fail http://localhost:8000/health
-curl --fail http://localhost:8000/metrics
-```
-
-The health endpoint should return a successful response before the image is considered runnable.
+This checks the non-root runtime, health, analysis and metrics, then removes the
+test container. See the [Operations Guide](OPERATIONS.md) for manual startup.
 
 ## Secrets and configuration
 
@@ -44,9 +38,9 @@ The health endpoint should return a successful response before the image is cons
 
 A release is ready for the next stage only when:
 
-1. GitHub Actions reports a successful backend-check run for the exact commit.
-2. The image builds without modifying the runtime as root.
-3. The local health and metrics smoke checks pass.
+1. Both jobs in GitHub Actions' `Backend checks` workflow pass for the exact commit.
+2. The application process runs as a non-root user.
+3. The container smoke check passes with a read-only filesystem.
 4. The deployment target, secret handling, and rollback plan are documented.
 
 ## Not yet automated

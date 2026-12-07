@@ -5,15 +5,15 @@
 Run the backend test and lint checks from the repository root:
 
 ```bash
-pytest
-ruff check .
+python -m pip install -r backend/requirements-dev.txt
+(cd backend && python -m ruff check offershield tests ../scripts && python -m pytest -q)
 ```
 
 If the project exposes the API locally, verify the lightweight operational endpoints:
 
 ```bash
-curl http://localhost:8000/health
-curl http://localhost:8000/metrics
+curl --fail http://localhost:8000/health
+curl --fail http://localhost:8000/metrics
 ```
 
 ## Container smoke check
@@ -21,11 +21,25 @@ curl http://localhost:8000/metrics
 Build and run the API image locally before treating a container change as ready:
 
 ```bash
-docker build -t offershield-api .
-docker run --rm -p 8000:8000 offershield-api
+docker build -t offershield-api:local ./backend
+python scripts/smoke_container.py offershield-api:local
 ```
 
-Then repeat the health check against `http://localhost:8000/health`.
+The script needs Docker and Python 3.11 or newer. It starts the image with a
+read-only filesystem, dropped capabilities and a temporary loopback port. It
+waits up to 30 seconds for readiness, verifies the runtime UID is not root, and
+checks health, a synthetic analysis request and request metrics. The container
+is removed on success or failure; failures also print its logs.
+
+To keep the API running for manual checks:
+
+```bash
+docker run --rm -p 127.0.0.1:8000:8000 offershield-api:local
+```
+
+The `Backend checks` workflow runs both backend checks and this container smoke
+test for pull requests to `main` and pushes to `main`. A feature-branch push
+needs an open pull request to trigger these checks.
 
 ## Release checklist
 
