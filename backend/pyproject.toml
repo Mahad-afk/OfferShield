@@ -8,6 +8,9 @@ version = "0.1.0"
 description = "Rule-based job and internship listing risk analysis"
 requires-python = ">=3.11"
 
+[tool.setuptools.package-data]
+offershield = ["static/*.html", "static/*.css", "static/*.js"]
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]

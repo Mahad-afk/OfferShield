@@ -7,10 +7,13 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
 
 WORKDIR /build
 COPY requirements.txt .
-RUN python -m pip install --no-cache-dir --prefix=/install -r requirements.txt
+RUN python -m pip install --no-cache-dir --require-hashes --prefix=/install -r requirements.txt
 
 # Minimal runtime image with an unprivileged application user.
 FROM python:3.12-slim AS runtime
+
+LABEL org.opencontainers.image.source="https://github.com/Mahad-afk/OfferShield" \
+    org.opencontainers.image.description="Job-offer verification signals with visible evidence and explicit limits"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

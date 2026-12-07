@@ -36,3 +36,14 @@
 
 - Fixed a false positive for explicit fee denials and added regression tests for separate payment requests and independent warning signs in the same listing.
 - Added a root README with a Docker quick start and checked the documented examples against the API. The README and API description now describe the current rule-based scanner.
+
+### Usable review flow and release foundation
+
+- Added a minimal frontend with three synthetic examples, visible rule evidence, an interactive verification checklist and a local text export. Input edits clear stale results; provider failures remain visible.
+- Added an explicit domain-lookup API with independent RDAP/MX facts, reviewed registry destinations, bounded provider requests, optional Redis caching and per-process request/concurrency limits. Listing analysis never starts external requests.
+- Expanded the heuristic regressions with 25 synthetic listing fixtures, accurate text spans, narrower contact matching, fee-denial handling and registrable-domain comparisons. Preserved the regressions merged in PR #2 while integrating this work.
+- Added hashed runtime/development dependency locks and CI jobs for real Redis, Chromium, critical-CVE scanning and main-only SHA-tagged GHCR publishing. The publishing job smoke-tests and scans the exact image it pushes.
+- Local validation: 208 tests passed, one real-Redis test skipped because no server is configured, Ruff passed, JavaScript syntax and workflow YAML checks passed. One dependency deprecation warning remains. Docker and Chromium are unavailable in this editing environment; those remote CI gates must pass before merge.
+- The first PR #3 CI run passed all 209 backend tests with real Redis, the non-root container smoke check (UID 999), and the critical-CVE scan. Chromium exercised the application flow but failed an assertion about the disabled fieldset. The corrected check verifies its native attribute and every actual form control; the latest PR revision must rerun successfully before merge.
+- A bounded live provider observation returned independent `unavailable / lookup_failed` results for RDAP and MX locally. CI records a separate main-only observation; fixture tests do not establish external-provider availability.
+- The Dec 8–10 release roadmap now separates software readiness, a registry image, a hosted deployment and a user pilot. Compose, private monitoring, tested alert delivery, optional AI and deployment/rollback remain follow-up work.

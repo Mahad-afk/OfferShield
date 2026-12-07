@@ -1,0 +1,32 @@
+name: Check API container
+description: Build, exercise and scan the same local image before publishing it.
+inputs:
+  image:
+    description: Local image tag to build and check
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Build API image
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+      run: docker build --pull --tag "$IMAGE" ./backend
+
+    - name: Check container runtime and API
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+      run: python scripts/smoke_container.py "$IMAGE"
+
+    - name: Block critical image vulnerabilities
+      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      with:
+        image-ref: ${{ inputs.image }}
+        scan-type: image
+        scanners: vuln
+        severity: CRITICAL
+        ignore-unfixed: "false"
+        exit-code: "1"
+        timeout: 5m
+        format: table
