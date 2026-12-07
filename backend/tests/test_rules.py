@@ -63,3 +63,32 @@ def test_free_email_is_not_also_reported_as_domain_mismatch():
         company_url="https://example.com",
     )
     assert [flag["code"] for flag in flags] == ["free_email_domain"]
+
+
+def test_registration_fee_request_is_flagged():
+    flags = scan_listing("Applicants must pay a registration fee.")
+    assert [flag["code"] for flag in flags] == ["upfront_payment"]
+
+
+def test_explicit_fee_denials_do_not_trigger_payment_flag():
+    for text in (
+        "We never charge a registration fee.",
+        "We don't require a training fee.",
+        "No registration fee is required to apply.",
+        "Applicants do not pay an upfront fee.",
+    ):
+        assert scan_listing(text) == [], text
+
+
+def test_fee_denial_preserves_separate_payment_request_and_its_evidence():
+    for separator in (". ", ", but ", " and "):
+        text = "We never charge a registration fee" + separator + "a training fee is required."
+        flags = scan_listing(text)
+        assert len(flags) == 1
+        assert flags[0]["code"] == "upfront_payment"
+        assert flags[0]["evidence"] == "training fee"
+
+
+def test_fee_denial_preserves_other_rules():
+    flags = scan_listing("Contact us on Telegram. We never charge a registration fee.")
+    assert [flag["code"] for flag in flags] == ["messaging_app_contact"]
