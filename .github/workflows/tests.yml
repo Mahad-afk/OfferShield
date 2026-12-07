@@ -6,9 +6,13 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   test-and-lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: backend
@@ -27,7 +31,27 @@ jobs:
           python -m pip install -r requirements-dev.txt
 
       - name: Run Ruff
-        run: python -m ruff check offershield tests
+        run: python -m ruff check offershield tests ../scripts
 
       - name: Run tests
         run: python -m pytest -q
+
+  container-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      IMAGE: offershield-api:${{ github.sha }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build API image
+        run: docker build --tag "$IMAGE" ./backend
+
+      - name: Check container runtime and API
+        run: python scripts/smoke_container.py "$IMAGE"

@@ -6,26 +6,25 @@ Use this checklist before merging or publishing an OfferShield backend image.
 
 Run from the repository root:
 
-    pytest
-    ruff check .
+    python -m pip install -r backend/requirements-dev.txt
+    (cd backend && python -m ruff check offershield tests ../scripts && python -m pytest -q)
 
 Both commands must finish successfully. Do not treat a local-only result as a substitute for the GitHub Actions check for the exact commit.
 
 ## 2. Validate the image
 
-    docker build -t offershield-api .
-    docker run --rm -p 8000:8000 offershield-api
+    docker build -t offershield-api:local ./backend
+    python scripts/smoke_container.py offershield-api:local
 
-In a second shell:
-
-    curl --fail http://localhost:8000/health
-    curl --fail http://localhost:8000/metrics
-
-Stop the container after the smoke test.
+The script checks non-root execution, health, analysis and request metrics. It
+uses a read-only container and removes it after the check.
 
 ## 3. Check CI
 
-Open the **Backend checks** workflow for the exact commit and confirm the run is completed with a successful conclusion. If the run is missing, still running, or failed, do not publish or merge.
+Open the **Backend checks** workflow for the exact commit and confirm both
+`test-and-lint` and `container-smoke` succeed. Feature branches need an open PR
+against `main` to run this workflow. If either job is missing, still running,
+or failed, do not publish or merge.
 
 ## 4. Check runtime safety
 

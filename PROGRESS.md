@@ -23,3 +23,11 @@
 - Added `docs/RELEASE_CHECKLIST.md` with source validation, container smoke-test, CI verification, runtime-safety, and rollback steps.
 - Confirmed the latest `Backend checks` workflow for commit `e02cb87e627468b1d401c34dec5a9d08a6e4eca2` completed successfully.
 - Next focus: inspect the repository's application files before making any runtime changes.
+
+## 2026-12-08
+
+- Added a CI job that builds the API image and checks non-root execution, health, a synthetic listing analysis and request metrics with a read-only filesystem.
+- Added `scripts/smoke_container.py` so local checks and CI exercise the same image behavior, with bounded startup waiting and container cleanup.
+- Fixed the operational guides to run tests from `backend/` and use `backend/` as the Docker build context.
+- Local validation: 14 tests passed (one dependency deprecation warning), Ruff passed, and workflow YAML plus Python syntax checks passed. Docker is unavailable in the editing environment; the PR's `container-smoke` job is the required image validation before merge.
+- Next: add the critical-vulnerability scan and SHA-tagged image publishing once this container gate passes.
