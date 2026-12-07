@@ -31,3 +31,8 @@
 - Fixed the operational guides to run tests from `backend/` and use `backend/` as the Docker build context.
 - Local validation: 14 tests passed (one dependency deprecation warning), Ruff passed, and workflow YAML plus Python syntax checks passed. Docker is unavailable in the editing environment; the PR's `container-smoke` job is the required image validation before merge.
 - Next: add the critical-vulnerability scan and SHA-tagged image publishing once this container gate passes.
+
+### Fee wording and first-run example
+
+- Fixed a false positive for explicit fee denials and added regression tests for separate payment requests and independent warning signs in the same listing.
+- Added a root README with a Docker quick start and checked the documented examples against the API. The README and API description now describe the current rule-based scanner.

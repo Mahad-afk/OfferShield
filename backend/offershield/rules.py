@@ -17,6 +17,14 @@ FREE_EMAIL_DOMAINS = {
     "proton.me",
 }
 
+_FEE = r"(?:upfront|registration|training)\s+fees?\b"
+_FEE_DENIAL = re.compile(
+    rf"\b(?:(?:never|do\s+not|does\s+not|don['’]t|doesn['’]t)\s+"
+    rf"(?:charge|require|pay)\s+(?:(?:a|an|any)\s+)?{_FEE}"
+    rf"|no\s+{_FEE}\s+(?:is|are)\s+required\b)",
+    re.IGNORECASE,
+)
+
 RULES: tuple[tuple[str, str, re.Pattern[str], str], ...] = (
     (
         "messaging_app_contact",
@@ -62,7 +70,9 @@ def scan_listing(
     flags: list[dict[str, str]] = []
 
     for code, severity, pattern, explanation in RULES:
-        match = pattern.search(text)
+        # A newline keeps the payment pattern from matching across a fee denial.
+        searchable = _FEE_DENIAL.sub("\n", text) if code == "upfront_payment" else text
+        match = pattern.search(searchable)
         if match:
             flags.append(
                 {

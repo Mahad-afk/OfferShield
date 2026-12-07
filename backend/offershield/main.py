@@ -26,7 +26,7 @@ REQUEST_LATENCY = Histogram(
 app = FastAPI(
     title="OfferShield API",
     version="0.1.0",
-    description="A hybrid job and internship listing risk analysis service.",
+    description="Rule-based screening for job and internship listings.",
 )
 
 # Restrict this list before exposing the API to a public frontend.
