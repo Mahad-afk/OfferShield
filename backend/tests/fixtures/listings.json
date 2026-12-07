@@ -1,0 +1,152 @@
+{
+  "provenance": {
+    "type": "synthetic",
+    "description": "Invented regression examples, not real job offers, verified scams, or an accuracy benchmark. Expected codes describe specific scanner observations, not whether a job is legitimate."
+  },
+  "listings": [
+    {
+      "id": "mentored_internship",
+      "listing_text": "Junior web developer internship: work with a mentor, write tests, and receive a monthly stipend. Apply through our careers page.",
+      "recruiter_email": "careers@example.com",
+      "company_url": "https://www.example.com/careers",
+      "expected_codes": []
+    },
+    {
+      "id": "signal_processing_research",
+      "listing_text": "Apply for our signal processing internship. You will analyze audio recordings and review experiments with a research supervisor.",
+      "recruiter_email": "research@example.org",
+      "company_url": "https://example.org",
+      "expected_codes": []
+    },
+    {
+      "id": "telegram_history_archive",
+      "listing_text": "Our museum seeks an intern to catalogue telegram history and digitize nineteenth-century messages. Training is provided during paid hours.",
+      "expected_codes": []
+    },
+    {
+      "id": "no_registration_fee",
+      "listing_text": "No registration fee is required for this internship. Interviews take place at our office and applicants receive a written offer.",
+      "expected_codes": []
+    },
+    {
+      "id": "payment_explicitly_not_required",
+      "listing_text": "Payment for equipment is not required. The employer supplies a laptop and covers its delivery to the successful applicant.",
+      "expected_codes": []
+    },
+    {
+      "id": "never_pay_warning",
+      "listing_text": "Applicants should never pay for equipment. Our recruitment team will arrange interviews using the address on our careers page.",
+      "expected_codes": []
+    },
+    {
+      "id": "employer_pays_training",
+      "listing_text": "We pay for training and equipment. The internship has a named supervisor, a written schedule, and a monthly stipend.",
+      "expected_codes": []
+    },
+    {
+      "id": "company_does_not_charge",
+      "listing_text": "We don't charge a registration fee. Send your portfolio using the application form and we will reply within two weeks.",
+      "expected_codes": []
+    },
+    {
+      "id": "applicant_not_required_to_pay",
+      "listing_text": "Applicants are not required to pay upfront. The advertised stipend and working hours will be included in the offer letter.",
+      "expected_codes": []
+    },
+    {
+      "id": "whatsapp_application_contact",
+      "listing_text": "Remote assistant opening. Send your CV to our recruiter on WhatsApp and wait for instructions about the next interview.",
+      "expected_codes": ["messaging_app_contact"]
+    },
+    {
+      "id": "telegram_handle_contact",
+      "listing_text": "We are recruiting junior account assistants. Telegram: @example_recruiter is the contact listed for applications.",
+      "expected_codes": ["messaging_app_contact"]
+    },
+    {
+      "id": "signal_number_contact",
+      "listing_text": "Weekend project assistant needed. Signal: +1 202 555 0142 is the number listed for arranging your interview.",
+      "expected_codes": ["messaging_app_contact"]
+    },
+    {
+      "id": "telegram_contact_link",
+      "listing_text": "This listing directs applicants to https://t.me/example_recruiter to arrange a remote interview and discuss the position.",
+      "expected_codes": ["messaging_app_contact"]
+    },
+    {
+      "id": "required_registration_fee",
+      "listing_text": "A registration fee is required before starting. After your payment, we will provide the onboarding forms for the assistant role.",
+      "expected_codes": ["upfront_payment"]
+    },
+    {
+      "id": "equipment_deposit_request",
+      "listing_text": "To start the remote role, pay a refundable deposit for equipment before onboarding. Further duties will be discussed later.",
+      "expected_codes": ["upfront_payment"]
+    },
+    {
+      "id": "small_business_free_email_observation",
+      "listing_text": "Our neighborhood bakery needs a weekend counter assistant. Paid training takes place in the shop, and hours are agreed in advance.",
+      "recruiter_email": "bakery.example@gmail.com",
+      "expected_codes": ["free_email_domain"]
+    },
+    {
+      "id": "free_email_with_company_url",
+      "listing_text": "Part-time design internship with a local studio. Please send your portfolio and availability to the contact address provided.",
+      "recruiter_email": "studio.example@yahoo.com",
+      "company_url": "https://example.com",
+      "expected_codes": ["free_email_domain"]
+    },
+    {
+      "id": "sibling_company_subdomains",
+      "listing_text": "Our engineering internship includes code reviews, mentoring, and a fixed stipend. Apply through the company careers portal.",
+      "recruiter_email": "jobs@recruitment.example.co.uk",
+      "company_url": "https://careers.example.co.uk/openings",
+      "expected_codes": []
+    },
+    {
+      "id": "parent_email_and_careers_subdomain",
+      "listing_text": "Apply for a paid data internship at our company. The team will review applications submitted through the careers website.",
+      "recruiter_email": "jobs@example.com",
+      "company_url": "https://careers.example.com",
+      "expected_codes": []
+    },
+    {
+      "id": "internationalized_company_hostname",
+      "listing_text": "Our publishing team seeks a paid editorial intern. Applications are reviewed through our company website and email address.",
+      "recruiter_email": "jobs@bücher.example.org",
+      "company_url": "https://xn--bcher-kva.example.org/careers",
+      "expected_codes": []
+    },
+    {
+      "id": "different_hyphenated_domain",
+      "listing_text": "The message names a company website and provides a separate recruiter address for a junior developer opening.",
+      "recruiter_email": "jobs@example-careers.com",
+      "company_url": "https://example.com",
+      "expected_codes": ["email_url_domain_mismatch"]
+    },
+    {
+      "id": "company_name_inside_unrelated_domain",
+      "listing_text": "The sender lists a company website and requests applications for an assistant position using the supplied recruiter email.",
+      "recruiter_email": "jobs@example.com.recruitment-example.org",
+      "company_url": "https://example.com",
+      "expected_codes": ["email_url_domain_mismatch"]
+    },
+    {
+      "id": "separate_shared_hosting_tenants",
+      "listing_text": "A software project advertises an internship and lists a hosted website together with its application contact.",
+      "recruiter_email": "jobs@other-project.github.io",
+      "company_url": "https://example-project.github.io",
+      "expected_codes": ["email_url_domain_mismatch"]
+    },
+    {
+      "id": "denial_does_not_hide_later_request",
+      "listing_text": "There is no registration fee, but pay a deposit for equipment before starting. We will send the contract after that payment.",
+      "expected_codes": ["upfront_payment"]
+    },
+    {
+      "id": "no_experience_does_not_negate_payment",
+      "listing_text": "No experience is needed. Pay a training fee before your interview to reserve a place in this remote assistant intake.",
+      "expected_codes": ["upfront_payment"]
+    }
+  ]
+}

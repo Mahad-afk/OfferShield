@@ -1,43 +1,54 @@
-# Release Checklist
+# Release checklist
 
-Use this checklist before merging or publishing an OfferShield backend image.
+Use this checklist for a specific revision. A green local test run does not
+replace the GitHub Actions result for the commit being merged.
 
-## 1. Validate the source tree
+## Source and browser behavior
 
-Run from the repository root:
+```bash
+python -m pip install --require-hashes -r backend/requirements-dev.txt
+(cd backend && python -m ruff check offershield tests ../scripts && python -m pytest -q)
+python -m playwright install --with-deps chromium
+python scripts/smoke_frontend.py --artifacts-dir artifacts/frontend
+```
 
-    python -m pip install -r backend/requirements-dev.txt
-    (cd backend && python -m ruff check offershield tests ../scripts && python -m pytest -q)
+- Review the actual diff, dependency changes and any untracked files for secrets
+  and unrelated work.
+- Exercise the synthetic examples, no-flags state, lookup failures, checklist
+  export, edited-input reset and keyboard/narrow-screen behavior.
+- Require the real Redis round-trip/expiry test in CI; a local skip means that
+  integration is still unverified locally.
+- Check the limits in [Domain verification](DOMAIN_VERIFICATION.md). Record any
+  live provider probe separately from fixture-based tests.
 
-Both commands must finish successfully. Do not treat a local-only result as a substitute for the GitHub Actions check for the exact commit.
+## CI and image
 
-## 2. Validate the image
+```bash
+docker build --pull -t offershield-api:local ./backend
+python scripts/smoke_container.py offershield-api:local
+```
 
-    docker build -t offershield-api:local ./backend
-    python scripts/smoke_container.py offershield-api:local
+Confirm `test-and-lint`, `frontend-smoke` and `container-smoke` succeed on the
+latest PR revision. The container job includes the critical-CVE Trivy gate. A
+missing, pending or failed job is not a passing gate. Do not weaken the scan or
+ignore an unfixed critical vulnerability to get a green result.
 
-The script checks non-root execution, health, analysis and request metrics. It
-uses a read-only container and removes it after the check.
+After merge, check the `main` run and `publish-image`. That job checks the exact
+local image it pushes. Record the full commit tag and registry digest. Verify
+anonymous pull access separately if the package is intended to be public.
 
-## 3. Check CI
+## Public deployment and operation
 
-Open the **Backend checks** workflow for the exact commit and confirm both
-`test-and-lint` and `container-smoke` succeed. Feature branches need an open PR
-against `main` to run this workflow. If either job is missing, still running,
-or failed, do not publish or merge.
+- Keep cache and monitoring ports private; configure TLS, request limits and
+  trusted proxy addresses for the actual host.
+- Keep credentials out of source, images and logs.
+- Test a fresh deployment, health, analysis and domain lookups from its network.
+- Demonstrate the monitoring dashboard, an alert delivery and recovery, and a
+  rollback to the previous verified digest.
+- Keep optional AI disabled and visibly unavailable until its real provider and
+  structured-response/failure behavior have passed their checks.
+- Distinguish software readiness from a live deployment or a user pilot. Do not
+  claim an external prerequisite has been met based on local tests.
 
-## 4. Check runtime safety
-
-- Confirm the image does not run the application as root.
-- Keep provider tokens and API keys outside the repository and image layers.
-- Review whether the metrics endpoint is exposed on the intended network boundary.
-- Do not enable external verification or paid hosting without a documented design decision.
-
-## 5. Rollback note
-
-For a failed release, stop the new container and return to the last commit whose backend checks and smoke tests both passed. Record the failed check and the rollback commit in PROGRESS.md.
-
-## Related docs
-
-- [Operations Guide](OPERATIONS.md)
-- [Deployment Notes](DEPLOYMENT.md)
+See [Operations](OPERATIONS.md), [Deployment](DEPLOYMENT.md) and
+[the release roadmap](../ROADMAP.md) for configuration and remaining work.

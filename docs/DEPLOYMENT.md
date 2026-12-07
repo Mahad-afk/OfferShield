@@ -1,48 +1,64 @@
-# Deployment Notes
+# Deployment notes
 
-## Current deployment boundary
+## Current boundary
 
-OfferShield is currently packaged as a backend API image and is not connected to a paid hosting provider. Keep deployment validation local or in GitHub Actions until an explicit hosting decision is made.
+The same container serves the FastAPI backend and minimal frontend. CI can
+publish a checked image to GHCR; no VM deployment is configured. A registry image,
+a public demo and a production deployment are different outcomes. Record each
+only after it has been verified.
 
-## Pre-deployment checks
+## Validate a candidate
 
-Run these from the repository root:
+Follow the [release checklist](RELEASE_CHECKLIST.md). Confirm the three PR gates
+pass for the actual candidate commit, then inspect the `main` run and its
+`publish-image` result after merge. Record the full source SHA and the published
+`sha256:` digest. Use that digest for deployment so an overwritten tag cannot
+silently change the running artifact.
 
-```bash
-python -m pip install -r backend/requirements-dev.txt
-(cd backend && python -m ruff check offershield tests ../scripts && python -m pytest -q)
-docker build -t offershield-api:local ./backend
-```
-
-Do not publish an image or deploy if any check fails.
-
-## Container smoke test
-
-Run the same check used in CI:
+For a local build:
 
 ```bash
+docker build --pull -t offershield-api:local ./backend
 python scripts/smoke_container.py offershield-api:local
 ```
 
-This checks the non-root runtime, health, analysis and metrics, then removes the
-test container. See the [Operations Guide](OPERATIONS.md) for manual startup.
+For a published image, replace `VERIFIED_DIGEST` with the digest from the
+successful publishing job before running:
 
-## Secrets and configuration
+```bash
+docker pull ghcr.io/mahad-afk/offershield@sha256:VERIFIED_DIGEST
+docker run --rm -p 127.0.0.1:8000:8000 \
+  ghcr.io/mahad-afk/offershield@sha256:VERIFIED_DIGEST
+```
 
-- Keep API keys, tokens, and provider credentials outside the image and repository.
-- Use environment variables or the target platform's secret manager when a deployment target is selected.
-- Never add real secrets to example files, logs, workflow output, or progress notes.
-- Recheck that telemetry exposure matches the intended network boundary before production use.
+A new GHCR package starts private. An authenticated publish is not evidence that
+anonymous pulls work. Check the package's visibility and pull access explicitly;
+do not change account/package settings as a side effect of a source-code update.
 
-## Release decision
+## Configuration and network requirements
 
-A release is ready for the next stage only when:
+- Keep provider credentials and tokens outside the image and repository. Do not
+  add real values to example files, logs, workflow output or progress notes.
+- `REDIS_URL` is optional. Use a private Redis endpoint and appropriate transport
+  protection for the deployment network. Cache errors fall back locally.
+- RDAP uses reviewed HTTPS registry endpoints; MX uses the host's DNS resolver.
+  Test both from the actual deployment network. A fixture-based test cannot
+  establish that an egress policy permits those requests.
+- Put TLS, request/body limits and an explicit proxy trust boundary in front of
+  the service. Keep cache and monitoring ports private. The built-in lookup
+  limits are per process, not a cluster-wide quota.
+- Review proxy/access-log retention. The application does not persist submitted
+  listings, but deployment logging is a separate configuration responsibility.
 
-1. Both jobs in GitHub Actions' `Backend checks` workflow pass for the exact commit.
-2. The application process runs as a non-root user.
-3. The container smoke check passes with a read-only filesystem.
-4. The deployment target, secret handling, and rollback plan are documented.
+The next delivery stage adds Compose, the reverse proxy, monitoring and a tested
+alert path. A cloud host/account, DNS control and any paid resource need actual
+availability and authorization before an automatic deployment can be enabled.
+See [the three-day roadmap](../ROADMAP.md) for the remaining acceptance checks.
 
-## Not yet automated
+## Rollback
 
-Image publishing, external domain verification, AI-assisted reasoning, and production deployment are intentionally not automated yet. They require a separate design decision and, for hosting, may create cost or credential implications.
+Keep the last verified image digest and its configuration before deploying a new
+one. On a failed rollout, stop the new instance and start the previous digest,
+then check health, a synthetic analysis and the expected monitoring signal.
+Record what failed and the restored digest. A rollback command has not been
+validated against a VM until that VM exists and the drill has actually run.

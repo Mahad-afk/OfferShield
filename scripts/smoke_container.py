@@ -67,6 +67,14 @@ def smoke(image: str) -> None:
         if uid == 0:
             raise RuntimeError("The container runs as root")
 
+        status, body = request(port, "/")
+        if status != 200 or b"OfferShield" not in body:
+            raise RuntimeError("The frontend is missing from the runtime image")
+        for asset in ("/static/app.js", "/static/app.css"):
+            status, body = request(port, asset)
+            if status != 200 or not body:
+                raise RuntimeError(f"Frontend asset is unavailable: {asset}")
+
         status, body = request(port, "/api/v1/analyze", {
             "listing_text": "Send your CV and pay a registration fee before starting.",
             "recruiter_email": "recruiter@gmail.com",

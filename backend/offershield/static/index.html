@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Check a job or internship listing for common warning signs, then plan your own verification steps.">
+    <meta name="theme-color" content="#183e36">
+    <title>OfferShield — before you apply</title>
+    <link rel="stylesheet" href="/static/app.css">
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#listing-text">Skip to the listing checker</a>
+    <div class="page-shell">
+      <header class="site-header">
+        <a class="brand" href="/" aria-label="OfferShield home">
+          <span class="brand-mark" aria-hidden="true">os.</span>
+          <span>OfferShield</span>
+        </a>
+        <a class="quiet-link" href="#scope">What gets checked <span aria-hidden="true">↗</span></a>
+      </header>
+
+      <main>
+        <section class="intro" aria-labelledby="page-title">
+          <p class="eyebrow">For the next step in your career</p>
+          <h1 id="page-title">Give that job offer<br>a second look.</h1>
+          <p class="intro-copy">A first job comes with enough unknowns. Paste a listing to spot a few common warning signs and work out what to ask next.</p>
+          <p class="release-note"><span class="status-dot" aria-hidden="true"></span> Early release · rules + optional domain facts</p>
+        </section>
+
+        <div class="workspace">
+          <div class="review-column">
+            <section class="panel listing-panel" aria-labelledby="listing-title">
+              <div class="section-heading">
+                <span class="step-number" aria-hidden="true">01</span>
+                <div>
+                  <h2 id="listing-title">Start with the listing</h2>
+                  <p>Job posts, recruiter messages, internship offers.</p>
+                </div>
+              </div>
+
+              <noscript>
+                <p class="message error-message">Turn on JavaScript to use this checker, or open the <a href="/docs">API documentation</a>.</p>
+              </noscript>
+
+              <form id="listing-form" action="/api/v1/analyze" method="post" autocomplete="off">
+                <fieldset id="listing-fields" disabled>
+                  <legend class="visually-hidden">Listing and recruiter details</legend>
+                  <div class="examples" role="group" aria-label="Load a synthetic example">
+                    <p class="field-hint">Try a made-up example</p>
+                    <div class="example-buttons">
+                      <button class="example-button" type="button" data-example="payment">Payment request</button>
+                      <button class="example-button" type="button" data-example="ordinary">Ordinary internship</button>
+                      <button class="example-button" type="button" data-example="mismatch">Different domains</button>
+                    </div>
+                  </div>
+
+                  <label for="listing-text">Listing or message <span class="required-note">required</span></label>
+                  <textarea id="listing-text" name="listing_text" rows="8" minlength="20" maxlength="20000" required aria-describedby="listing-help" placeholder="Paste the full listing here. Include the role, responsibilities and any instructions from the recruiter."></textarea>
+                  <div class="field-meta">
+                    <p id="listing-help">20–20,000 characters. Remove personal ID numbers and unrelated private details.</p>
+                    <span id="character-count" aria-hidden="true">0 / 20,000</span>
+                  </div>
+
+                  <div class="contact-fields">
+                    <div>
+                      <label for="recruiter-email">Recruiter email <span class="optional-note">optional</span></label>
+                      <input id="recruiter-email" name="recruiter_email" type="email" maxlength="254" placeholder="name@company.example" spellcheck="false" autocapitalize="none">
+                    </div>
+                    <div>
+                      <label for="company-url">Company website <span class="optional-note">optional</span></label>
+                      <input id="company-url" name="company_url" type="url" maxlength="2048" placeholder="https://company.example" spellcheck="false" autocapitalize="none" aria-describedby="website-help">
+                    </div>
+                  </div>
+                  <p class="field-hint" id="website-help">These fields help compare domain names. You can request public domain lookups after the rule scan; no website is visited.</p>
+
+                  <div class="form-actions">
+                    <button class="button button-primary" id="submit-button" type="submit">Check this listing <span aria-hidden="true">→</span></button>
+                    <button class="button button-text" id="clear-button" type="button">Clear</button>
+                  </div>
+                </fieldset>
+                <p class="privacy-note">Checks run on the OfferShield server. No account, saved history or AI service.</p>
+                <p class="live-message" id="form-status" role="status" aria-live="polite"></p>
+                <p class="message error-message" id="form-error" role="alert" tabindex="-1" hidden></p>
+              </form>
+            </section>
+
+            <section class="panel results-panel" id="results" aria-labelledby="results-title" hidden>
+              <div class="section-heading">
+                <span class="step-number" aria-hidden="true">02</span>
+                <div>
+                  <p class="eyebrow">Your rule scan</p>
+                  <h2 id="results-title" tabindex="-1"></h2>
+                </div>
+              </div>
+              <p class="result-summary" id="result-summary"></p>
+              <div class="flag-list" id="flag-list"></div>
+              <p class="result-disclaimer" id="result-disclaimer"></p>
+              <p class="scope-note">Rules can miss problems and match innocent wording. AI reasoning and employer identity checks are unavailable.</p>
+
+              <section class="domain-panel" id="domain-panel" aria-labelledby="domain-title">
+                <p class="eyebrow">Optional next step</p>
+                <h3 id="domain-title">Look up public domain facts</h3>
+                <p class="domain-intro">Registration dates and mail records add context. They cannot confirm whether an offer is safe or who sent a message.</p>
+                <p class="domain-privacy">These buttons send the selected field to OfferShield. Only domain names go to external DNS and registration providers; no listing text or full email address goes to them.</p>
+                <div class="domain-actions" role="group" aria-label="Request an external domain lookup">
+                  <button class="button button-secondary" id="verify-company" type="button" disabled>Look up company domain</button>
+                  <button class="button button-secondary" id="verify-email" type="button" disabled>Look up email domain</button>
+                </div>
+                <p class="field-hint" id="domain-input-note"></p>
+                <p class="live-message" id="domain-status" role="status" aria-live="polite">No external lookups requested.</p>
+                <p class="message error-message" id="domain-error" role="alert" tabindex="-1" hidden></p>
+                <div class="domain-results" id="domain-results"></div>
+              </section>
+            </section>
+          </div>
+
+          <aside class="notes-column">
+            <section class="scope-panel" id="scope" aria-labelledby="scope-title">
+              <p class="eyebrow">Know the limits</p>
+              <h2 id="scope-title">A useful first pass.</h2>
+              <p>OfferShield looks for a small set of patterns. A match needs context; an empty result does not establish that an offer is safe.</p>
+              <dl class="capability-list">
+                <div>
+                  <dt><span class="capability-marker" aria-hidden="true">✓</span> Available now</dt>
+                  <dd>Payment language, messaging-app mentions, free email providers and mismatched email / website domains.</dd>
+                </div>
+                <div>
+                  <dt><span class="capability-marker" aria-hidden="true">+</span> Optional public facts</dt>
+                  <dd>Registration dates for supported domains and DNS mail records. A separate button starts each lookup.</dd>
+                </div>
+                <div>
+                  <dt><span class="capability-marker muted-marker" aria-hidden="true">—</span> Not connected</dt>
+                  <dd>AI reasoning and employer identity checks. Domain facts do not verify a recruiter or a particular mailbox.</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section class="checklist-panel" aria-labelledby="checklist-title">
+              <p class="eyebrow">The part only you can do</p>
+              <h2 id="checklist-title">Before you go further</h2>
+              <p class="checklist-intro">Use this as a personal checklist. Checking a box does not verify an employer.</p>
+              <div class="checklist" id="verification-checklist">
+                <label><input type="checkbox" value="Find the role on the employer’s official careers page."><span>Find the role on the employer’s official careers page.</span></label>
+                <label><input type="checkbox" value="Contact the company using details found independently."><span>Contact the company using details you found independently.</span></label>
+                <label><input type="checkbox" value="Confirm duties, pay, hours and the interview process in writing."><span>Confirm duties, pay, hours and the interview process in writing.</span></label>
+                <label><input type="checkbox" value="Check payment requests before sending money or buying equipment."><span>Check payment requests before sending money or buying equipment.</span></label>
+                <label><input type="checkbox" value="Verify the employer before sharing bank details or identity documents."><span>Verify the employer before sharing bank details or identity documents.</span></label>
+              </div>
+              <p class="checklist-progress" id="checklist-progress" role="status" aria-live="polite">0 of 5 personal checks marked</p>
+              <button class="button button-secondary" id="download-button" type="button" disabled>Download review notes <span aria-hidden="true">↓</span></button>
+              <p class="field-hint">Run a listing check to download your notes. The file includes the text and contact details you entered. Checklist marks stay in this tab and reset when you edit the listing or refresh.</p>
+            </section>
+          </aside>
+        </div>
+      </main>
+
+      <footer class="site-footer">
+        <p>A little more context before you commit.</p>
+        <a href="https://github.com/Mahad-afk/OfferShield" rel="noreferrer">Source &amp; project notes <span aria-hidden="true">↗</span></a>
+      </footer>
+    </div>
+  </body>
+</html>
