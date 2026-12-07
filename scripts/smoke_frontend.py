@@ -351,7 +351,10 @@ def browser_checks(base_url: str, artifacts: Path | None) -> None:
                 assert controls.count() > 0, "The no-JavaScript form must contain controls"
                 for index in range(controls.count()):
                     expect(controls.nth(index)).to_be_disabled()
-                expect(no_js_page.locator("noscript")).to_contain_text("API documentation")
+                api_docs_link = no_js_page.locator("noscript a[href='/docs']")
+                expect(api_docs_link).to_be_visible()
+                expect(api_docs_link).to_have_text("API documentation")
+                expect(api_docs_link).to_have_attribute("href", "/docs")
             finally:
                 no_js_context.close()
         except Exception:
