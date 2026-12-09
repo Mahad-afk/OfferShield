@@ -60,13 +60,25 @@ needed), retain the previous image and reviewed configuration, then set
 OFFERSHIELD_IMAGE to the new digest and run:
 
 ```bash
-docker compose up -d api alert-receiver
+docker compose up -d --no-deps api alert-receiver
 curl --fail http://127.0.0.1:8080/health
 curl --fail http://127.0.0.1:8080/api/v1/analyze -H 'Content-Type: application/json' -d '{"listing_text":"A registration fee is required to apply."}'
 ```
 
 Check monitoring. If the rollout fails, set OFFERSHIELD_IMAGE back to the
 previous verified locally pulled digest and repeat the commands. This drill
-tests service recovery, not a two-version registry rollback. No live host
-or rollback is claimed. Use `docker compose down` for normal shutdown;
+also supports a two-image rollback using locally built source revisions:
+
+```bash
+python scripts/smoke_stack.py --rollback-ref a04e1693cdcb69bf58cf35982196add2f8026c3b
+```
+
+Use a full Git checkout containing the known historical revision. The drill
+builds its prior backend in a temporary directory, switches API and receiver
+back to that image, then restores the candidate. It checks Docker image IDs,
+proxy health, synthetic analysis, receiver health, monitoring, and unchanged
+supporting container IDs. This exercises compatible application-image swaps
+using current staging configuration; it does not roll back configuration or
+pull two existing registry digests. The actual historical-image checks must
+pass in CI before claiming the exercise succeeded. No live host is claimed. Use `docker compose down` for normal shutdown;
 `-v` deliberately deletes the monitoring volumes.
