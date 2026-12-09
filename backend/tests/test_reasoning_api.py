@@ -1,5 +1,6 @@
 """API consent, no implicit provider calls, rate limits and generic errors."""
 from fastapi.testclient import TestClient
+
 from offershield.main import app
 from offershield.reasoning import AIAdvice, ReasoningUnavailable
 
