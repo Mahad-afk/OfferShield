@@ -40,7 +40,7 @@ services:
       - ./ops/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./ops/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus-data:/prometheus
-    networks: [monitoring]
+    networks: [monitoring, admin]
   node-exporter:
     image: prom/node-exporter:v1.13.1
     user: "65534:65534"
@@ -99,9 +99,11 @@ services:
       - ./ops/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./ops/grafana/dashboards:/etc/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
-    networks: [monitoring]
+    networks: [monitoring, admin]
 networks:
   edge: {}
+  # Docker needs a non-internal bridge to publish the loopback admin ports.
+  admin: {}
   cache:
     internal: true
   monitoring:

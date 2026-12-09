@@ -95,7 +95,9 @@ def main():
             ports = json.loads(run("docker", "inspect", "--format", "{{json .NetworkSettings.Ports}}", ident))
             bindings = [item for group in (ports or {}).values() for item in (group or [])]
             if service in {"proxy", "grafana", "prometheus"}:
-                assert bindings and all(item["HostIp"] == "127.0.0.1" for item in bindings)
+                assert bindings and all(item["HostIp"] == "127.0.0.1" for item in bindings), (
+                    f"Incorrect port bindings for {service}: {bindings}"
+                )
             else:
                 assert not bindings, f"{service} publishes a port"
         for network in ("cache", "monitoring"):

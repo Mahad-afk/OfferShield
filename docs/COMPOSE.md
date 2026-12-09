@@ -15,7 +15,12 @@ dashboard. Grafana is a loopback-only anonymous viewer demonstration. Do not
 expose these ports to untrusted networks. The API and Redis have no published
 ports; Redis uses an internal network and a bounded, disposable cache. The
 monitoring network is also internal. The API also joins the edge network for
-outbound domain checks; monitoring-only services do not need internet access.
+outbound domain checks. Prometheus and Grafana join a separate admin bridge so
+Docker can publish their loopback ports; an internal-only network does not
+provide those bindings. Those two services retain outbound connectivity through
+the admin bridge. Node Exporter, Alertmanager and the receiver remain on the
+internal monitoring network only. This setup does not claim per-service egress
+filtering for the administration interfaces.
 The proxy allows only the review routes, disables access logging, limits
 requests and bodies, and strips forwarded identities. The API intentionally
 ignores forwarded headers, so all proxied domain lookups share its conservative
