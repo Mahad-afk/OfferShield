@@ -68,3 +68,9 @@
 - PR #4 merged at `18e0464e1d10dba56b583ef5760e2875a94026cb`. All four PR gates passed at `78fb8afd656dc6b847d0c6d08da9e4f9044505be`; [main CI 48234854323](https://github.com/Mahad-afk/OfferShield/actions/runs/48234854323) independently reports all five jobs successful, including Compose and publishing. The PR records 222 backend tests and the published digest `sha256:ec724d45b2f524d95e2d3f52c9dad313456e2917cd79254c10cc45f32f680315`.
 - Added a source-built historical image rollback/restore extension to the Compose drill. It uses a pinned known ancestor, verifies actual running image IDs for API and receiver, checks the review flow and receiver health, and rejects replacement of supporting services. Seven focused helper regressions passed in a local Python 3.13 editing environment; the committed suite and full Docker drill require CI validation. GitHub DNS and Docker are unavailable locally.
 - Registry digest pull access, full configuration rollback, live deployment, optional AI and real user evaluation remain separate unverified gates.
+
+### Opt-in structured second pass (draft PR #6)
+
+- Added a separately gated API adapter for explicit, consented AI review; defaults off, with no provider URL supplied by users, at most three server-validated exact listing quotes, request budgets and timeouts. Existing listing analysis and domain checks never invoke the adapter.
+- Local, no-network evidence: 12 HTTPX MockTransport adapter tests passed. The new API consent/rate-limit regression suite, full backend tests, browser, Docker and Compose checks must pass on PR CI before merge. No real paid provider inference, public consent UI, or identity verification is claimed.
+- Next: inspect the draft PR's full CI result, fix any failures, and keep the endpoint disabled for public use pending authenticated quotas and a real-provider contract test.
