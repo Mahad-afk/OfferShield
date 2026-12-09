@@ -62,9 +62,12 @@ See [Compose staging and recovery](docs/COMPOSE.md) for the private cache, rever
 - **Checklist and export** help you keep track of your own verification steps.
   Checking a box records your decision; it is not an automated verification.
 
-AI reasoning and employer identity checks are not connected. The existing
-JSON schema describes a planned optional reasoning contract, not a live
-provider integration.
+The optional AI adapter is present as a separately consented, operator-enabled
+API endpoint. It is **disabled by default** and not used by this frontend; no
+paid provider call has been validated. The standard scanner and domain checks
+never send listing text to an AI provider. See [AI boundaries](docs/AI_REVIEW.md).
+Employer identity checks remain unconnected. The earlier schema in `schemas/`
+is not the active provider contract.
 
 ## Data handling
 
