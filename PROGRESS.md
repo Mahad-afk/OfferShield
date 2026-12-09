@@ -47,3 +47,9 @@
 - The first PR #3 CI run passed all 209 backend tests with real Redis, the non-root container smoke check (UID 999), and the critical-CVE scan. Chromium exercised the application flow but failed an assertion about the disabled fieldset. The corrected check verifies its native attribute and every actual form control; the latest PR revision must rerun successfully before merge.
 - A bounded live provider observation returned independent `unavailable / lookup_failed` results for RDAP and MX locally. CI records a separate main-only observation; fixture tests do not establish external-provider availability.
 - The Dec 8–10 release roadmap now separates software readiness, a registry image, a hosted deployment and a user pilot. Compose, private monitoring, tested alert delivery, optional AI and deployment/rollback remain follow-up work.
+
+## 2026-12-09
+
+- Resumed draft PR #4 and preserved its proxy/cache foundation. Added Prometheus, Grafana, Alertmanager, a bounded private webhook receiver, and a Compose outage/recovery smoke gate required before publication.
+- The earlier PR head `241b120` passed the three existing CI jobs, which did not exercise Compose. Docker is unavailable locally and the GitHub hostname did not resolve from the editing environment. The new stack is unverified until the new CI job executes. No public deployment or live AI integration is claimed.
+- Next: inspect compose-smoke, fix actual failures, verify all gates and then consider merge. Keep external deployment/rollback and provider credentials separate.
