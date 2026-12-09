@@ -13,7 +13,9 @@ Open http://127.0.0.1:8080 for the app, http://127.0.0.1:9090 for Prometheus,
 and http://127.0.0.1:3000/d/offershield-overview for the provisioned Grafana
 dashboard. Grafana is a loopback-only anonymous viewer demonstration. Do not
 expose these ports to untrusted networks. The API and Redis have no published
-ports; Redis uses an internal network and a bounded, disposable cache.
+ports; Redis uses an internal network and a bounded, disposable cache. The
+monitoring network is also internal. The API also joins the edge network for
+outbound domain checks; monitoring-only services do not need internet access.
 The proxy allows only the review routes, disables access logging, limits
 requests and bodies, and strips forwarded identities. The API intentionally
 ignores forwarded headers, so all proxied domain lookups share its conservative
@@ -28,6 +30,20 @@ delivery to a private local receiver. It uses synthetic listings and reserved
 example domains. It removes only its own project volumes. No email or external
 notification is configured. The alert measures scrape availability, not
 every user's experience. The dashboard's API error rate excludes proxy errors.
+
+The six dashboard panels cover API availability, throughput, p95 latency,
+5xx errors, host CPU busy percentage and host RAM usage. The error panel shows
+zero for a healthy API with no recorded errors and no data when the API scrape
+is down. The drill queries every panel's expression after generating traffic
+across scrapes, and requires finite values. It also waits for the receiver's
+own Docker health check, which uses port 9095 rather than the API's port 8000.
+
+Node Exporter runs as UID 65534 with CPU and memory collectors only. It reads
+the Docker host's `/proc` and `/sys` through read-only mounts, drops all Linux
+capabilities and publishes no host port. It needs a Linux Docker host with
+those paths available. On Docker Desktop, these metrics describe its Linux VM,
+not the physical computer's operating system or the OfferShield container.
+The stack never mounts the Docker socket or the host's root filesystem.
 
 The four CI gates must pass on the actual PR revision before merge. The
 supporting images use version/series tags rather than immutable digests.

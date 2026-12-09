@@ -82,6 +82,7 @@ The required source and runtime jobs are:
 | `test-and-lint` | Hashed dependency installation, Ruff, unit/API tests and a real Redis integration test |
 | `frontend-smoke` | Chromium exercises the frontend, exports, failure states and narrow viewports |
 | `container-smoke` | Multi-stage image build, non-root runtime smoke check and Trivy scan that fails on critical vulnerabilities |
+| `compose-smoke` | Loopback proxy, private Redis and monitoring, cache outage/recovery, real host metrics, dashboard queries, and firing/resolved local alert delivery |
 
 On a successful `main` push, `publish-image` builds and runs the same smoke/scan
 procedure on its own image, then pushes that exact local image as
@@ -101,9 +102,13 @@ claiming that lookup connectivity works from the runner or deployment network.
 
 ## Operational boundaries
 
-Keep `/metrics` on the intended monitoring network when adding the reverse
-proxy. Metric labels use route templates rather than arbitrary request paths;
-listing text, emails and domains are not metric labels. Prometheus/Grafana,
-external alert delivery, optional AI reasoning and VM deployment are still
+The [Compose stack](COMPOSE.md) keeps `/metrics` behind the private monitoring
+network and denies it at the app's reverse proxy. Metric labels use route
+templates rather than arbitrary request paths; listing text, emails and domains
+are not metric labels. Prometheus, Grafana and Node Exporter cover API and host
+measurements. Alertmanager sends firing and resolved events to a private local
+receiver; no external notification destination is configured.
+
+External alert delivery, optional AI reasoning and VM deployment are still
 tracked in [the release roadmap](../ROADMAP.md). There is no configured cloud
 host, paid provider or LLM credential in this repository.

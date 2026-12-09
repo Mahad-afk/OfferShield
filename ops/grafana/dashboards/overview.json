@@ -2,7 +2,7 @@
   "uid": "offershield-overview",
   "title": "OfferShield operations",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "editable": false,
   "time": {
     "from": "now-15m",
@@ -123,7 +123,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(offershield_http_requests_total{path=~\"/api/v1/.*\",status=~\"5..\"}[1m]))",
+          "expr": "(sum(rate(offershield_http_requests_total{path=~\"/api/v1/.*\",status=~\"5..\"}[1m])) or vector(0)) and on() (up{job=\"offershield\"} == 1)",
           "datasource": {
             "type": "prometheus",
             "uid": "offershield-prom"
@@ -134,6 +134,79 @@
       "fieldConfig": {
         "defaults": {
           "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "description": "Server errors per second from API request metrics. Zero is shown only while the API scrape is healthy; an unavailable scrape leaves a gap. Proxy errors are not included."
+    },
+    {
+      "id": 5,
+      "title": "Host CPU non-idle (%)",
+      "description": "Average non-idle CPU time on the Linux Docker host or VM, including I/O wait and steal time. This is not OfferShield container utilization.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "offershield-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}[1m])))",
+          "legendFormat": "{{instance}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "offershield-prom"
+          },
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "Host RAM used (%)",
+      "description": "Linux Docker host or VM memory in use, calculated from MemAvailable rather than MemFree. This is not the container memory limit.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "offershield-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (1 - node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"})",
+          "legendFormat": "{{instance}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "offershield-prom"
+          },
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100
         },
         "overrides": []
       }

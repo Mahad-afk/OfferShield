@@ -41,6 +41,22 @@ services:
       - ./ops/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus-data:/prometheus
     networks: [monitoring]
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    user: "65534:65534"
+    command:
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --collector.disable-defaults
+      - --collector.cpu
+      - --collector.meminfo
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [monitoring]
   alertmanager:
     image: prom/alertmanager:v0.35.1
     command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager"]
@@ -58,6 +74,12 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:9095/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
     networks: [monitoring]
   grafana:
     image: grafana/grafana:13.3.2
@@ -82,7 +104,8 @@ networks:
   edge: {}
   cache:
     internal: true
-  monitoring: {}
+  monitoring:
+    internal: true
 volumes:
   prometheus-data:
   alertmanager-data:

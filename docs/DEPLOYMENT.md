@@ -9,7 +9,7 @@ only after it has been verified.
 
 ## Validate a candidate
 
-Follow the [release checklist](RELEASE_CHECKLIST.md). Confirm the three PR gates
+Follow the [release checklist](RELEASE_CHECKLIST.md). Confirm the four PR gates
 pass for the actual candidate commit, then inspect the `main` run and its
 `publish-image` result after merge. Record the full source SHA and the published
 `sha256:` digest. Use that digest for deployment so an overwritten tag cannot
@@ -50,9 +50,10 @@ do not change account/package settings as a side effect of a source-code update.
 - Review proxy/access-log retention. The application does not persist submitted
   listings, but deployment logging is a separate configuration responsibility.
 
-The next delivery stage adds Compose, the reverse proxy, monitoring and a tested
-alert path. A cloud host/account, DNS control and any paid resource need actual
-availability and authorization before an automatic deployment can be enabled.
+The [local Compose stage](COMPOSE.md) includes the reverse proxy, private cache,
+monitoring and an outage/recovery alert drill. A cloud host/account, DNS control
+and any paid resource need actual availability and authorization before an
+automatic public deployment can be enabled.
 See [the three-day roadmap](../ROADMAP.md) for the remaining acceptance checks.
 
 ## Rollback

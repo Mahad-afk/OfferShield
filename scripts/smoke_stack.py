@@ -1,5 +1,6 @@
 """Exercise an isolated Compose stack. Requires Docker and free loopback ports."""
 import json
+import math
 import os
 import secrets
 import subprocess
@@ -11,7 +12,7 @@ from uuid import uuid4
 
 
 def run(*args, timeout=120):
-    result = subprocess.run(args, text=True, capture_output=True, timeout=timeout)
+    result = subprocess.run(args, text=True, capture_output=True, timeout=timeout, check=False)
     if result.returncode:
         raise RuntimeError(f"{args[:3]} failed: {result.stderr[-2000:]}")
     return result.stdout
@@ -83,15 +84,32 @@ def main():
         wait_for("Redis ready", lambda: compose("exec", "-T", "redis", "redis-cli", "ping").strip() == "PONG")
         uid = int(compose("exec", "-T", "api", "id", "-u").strip())
         assert uid != 0
-        for service in ("api", "redis", "alertmanager", "alert-receiver", "proxy", "grafana", "prometheus"):
+        containers = {}
+        for service in (
+            "api", "redis", "alertmanager", "alert-receiver", "proxy", "grafana",
+            "prometheus", "node-exporter",
+        ):
             ident = compose("ps", "-q", service).strip()
             assert ident, f"{service} is missing"
+            containers[service] = ident
             ports = json.loads(run("docker", "inspect", "--format", "{{json .NetworkSettings.Ports}}", ident))
             bindings = [item for group in (ports or {}).values() for item in (group or [])]
             if service in {"proxy", "grafana", "prometheus"}:
                 assert bindings and all(item["HostIp"] == "127.0.0.1" for item in bindings)
             else:
                 assert not bindings, f"{service} publishes a port"
+        for network in ("cache", "monitoring"):
+            assert run(
+                "docker", "network", "inspect", "--format", "{{.Internal}}",
+                f"{project}_{network}",
+            ).strip() == "true", f"{network} has external connectivity"
+        assert run(
+            "docker", "inspect", "--format", "{{.Config.User}}", containers["node-exporter"]
+        ).strip() == "65534:65534"
+        wait_for("alert receiver healthy", lambda: run(
+            "docker", "inspect", "--format", "{{.State.Health.Status}}",
+            containers["alert-receiver"],
+        ).strip() == "healthy")
         for path in ("/metrics", "/%6detrics", "/metrics/", "/api/v1/unknown"):
             assert request(api + path)[0] == 404
         assert request(api + "/api/v1/analyze", {"listing_text": "x" * 530000})[0] == 413
@@ -126,12 +144,40 @@ def main():
         print("PASS: Redis-backed read, local fallback and recovered write")
 
         wait_for("Prometheus scrape", lambda: metric('up{job="offershield"}') == 1)
+        wait_for("Node Exporter scrape", lambda: metric('up{job="node-exporter"}') == 1)
+        for collector in ("cpu", "meminfo"):
+            assert metric(
+                'node_scrape_collector_success{job="node-exporter",collector="' + collector + '"}'
+            ) == 1, f"{collector} collector failed"
+        assert (metric('count(node_cpu_seconds_total{job="node-exporter",mode="idle"})') or 0) >= 1
+        total = metric('node_memory_MemTotal_bytes{job="node-exporter"}')
+        available = metric('node_memory_MemAvailable_bytes{job="node-exporter"}')
+        assert total is not None and available is not None and 0 <= available <= total and total > 0
         wait_for("analysis counter", lambda: (
             metric('sum(offershield_http_requests_total{path="/api/v1/analyze",status="200"})') or 0
         ) >= 1)
         wait_for("Grafana dashboard", lambda: get_json(
             grafana + "/api/dashboards/uid/offershield-overview"
         )["dashboard"]["uid"] == "offershield-overview")
+
+        def dashboard_has_measurements():
+            # Generate known traffic across scrapes so rate/latency panels have samples.
+            get_json(api + "/api/v1/analyze", {
+                "listing_text": "A registration fee is required to apply."
+            })
+            dashboard = get_json(
+                grafana + "/api/dashboards/uid/offershield-overview"
+            )["dashboard"]
+            assert len(dashboard["panels"]) == 6
+            for panel in dashboard["panels"]:
+                value = metric(panel["targets"][0]["expr"])
+                if value is None or not math.isfinite(value):
+                    return False
+                if panel["id"] in {5, 6}:
+                    assert 0 <= value <= 100, f"Invalid host percentage: {panel['title']}"
+            return True
+
+        wait_for("all six dashboard panels have measurements", dashboard_has_measurements)
         wait_for("no active alert before drill", lambda: not get_json(prom + "/api/v1/alerts")["data"]["alerts"])
         firing_before = alert_count("firing")
         resolved_before = alert_count("resolved")

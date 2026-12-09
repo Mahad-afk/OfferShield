@@ -53,3 +53,11 @@
 - Resumed draft PR #4 and preserved its proxy/cache foundation. Added Prometheus, Grafana, Alertmanager, a bounded private webhook receiver, and a Compose outage/recovery smoke gate required before publication.
 - The earlier PR head `241b120` passed the three existing CI jobs, which did not exercise Compose. Docker is unavailable locally and the GitHub hostname did not resolve from the editing environment. The new stack is unverified until the new CI job executes. No public deployment or live AI integration is claimed.
 - Next: inspect compose-smoke, fix actual failures, verify all gates and then consider merge. Keep external deployment/rollback and provider credentials separate.
+
+### Complete monitoring and receiver health
+
+- Inspected CI run [48232374651](https://github.com/Mahad-afk/OfferShield/actions/runs/48232374651): the Compose outage/recovery drill, browser and container checks passed. Ruff rejected an unused suppression and an implicit subprocess check setting, so backend tests did not run. Fixed both lint errors without changing the gate.
+- Found that the private alert receiver inherited the API image's port-8000 health check. Added its own port-9095 health endpoint and Compose override, with 13 HTTP regressions covering health, firing/resolution, malformed or oversized bodies, private-label logging and atomic rejection of invalid batches.
+- Added a non-root, private Node Exporter with read-only host mounts and CPU/memory collectors, plus host CPU/RAM dashboard panels. The monitoring network is internal. The API error panel shows zero only while its scrape is healthy.
+- Expanded the real Compose gate to check receiver health, exporter collector success, private networks and finite data for all six dashboard queries. It still exercises real Redis fallback/recovery and actual firing/resolved webhook delivery.
+- Local validation: Ruff passed; 221 tests passed and one real-Redis test skipped because no Redis server is installed. One dependency deprecation warning remains. Docker is unavailable locally; the updated Compose behavior and complete 222-test suite must pass on the new GitHub Actions revision before merge. PR #4 records the latest CI evidence.
