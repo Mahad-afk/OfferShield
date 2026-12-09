@@ -1,4 +1,5 @@
 """Exercise an isolated Compose stack. Requires Docker and free loopback ports."""
+import argparse
 import json
 import math
 import os
@@ -9,6 +10,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from uuid import uuid4
+
+from rollback_drill import assert_service_image, build_previous_image
 
 
 def run(*args, timeout=120):
@@ -48,9 +51,10 @@ def wait_for(label, predicate, timeout=90):
     raise AssertionError(f"Timed out waiting for {label}: {last}")
 
 
-def main():
+def main(rollback_ref=None):
     project = "offershield-drill-" + uuid4().hex[:10]
     image = project + ":local"
+    previous_image = project + ":previous"
     os.environ["OFFERSHIELD_IMAGE"] = image
     os.environ["GRAFANA_ADMIN_PASSWORD"] = secrets.token_urlsafe(32)
     api = "http://127.0.0.1:" + os.getenv("OFFERSHIELD_PORT", "8080")
@@ -79,6 +83,8 @@ def main():
     try:
         compose("config", "--quiet")
         run("docker", "build", "-t", image, "./backend", timeout=480)
+        if rollback_ref:
+            build_previous_image(run, rollback_ref, previous_image)
         compose("up", "-d", timeout=480)
         wait_for("proxy health", lambda: get_json(api + "/health") == {"status": "ok"})
         wait_for("Redis ready", lambda: compose("exec", "-T", "redis", "redis-cli", "ping").strip() == "PONG")
@@ -192,6 +198,41 @@ def main():
         wait_for("API scrape recovered", lambda: metric('up{job="offershield"}') == 1)
         wait_for("resolved webhook received", lambda: alert_count("resolved") > resolved_before)
         print("PASS: real alert and recovery drill")
+
+        if rollback_ref:
+            current_id = run("docker", "image", "inspect", "--format", "{{.Id}}", image).strip()
+            previous_id = run("docker", "image", "inspect", "--format", "{{.Id}}", previous_image).strip()
+            assert current_id and previous_id and current_id != previous_id
+            preserved = {
+                service: compose("ps", "-q", service).strip()
+                for service in containers if service not in {"api", "alert-receiver"}
+            }
+            assert all(preserved.values())
+            for service in ("api", "alert-receiver"):
+                assert_service_image(run, compose, service, current_id)
+
+            def switch(target, expected, label):
+                os.environ["OFFERSHIELD_IMAGE"] = target
+                compose("up", "-d", "--no-deps", "api", "alert-receiver", timeout=180)
+                assert_service_image(run, compose, "api", expected)
+                receiver = assert_service_image(run, compose, "alert-receiver", expected)
+                wait_for(label + " proxy health", lambda: get_json(api + "/health") == {"status": "ok"})
+                wait_for(label + " receiver health", lambda: run(
+                    "docker", "inspect", "--format", "{{.State.Health.Status}}", receiver,
+                ).strip() == "healthy")
+                result = get_json(api + "/api/v1/analyze", {
+                    "listing_text": "A registration fee is required to apply."
+                })
+                assert any(flag["code"] == "upfront_payment" for flag in result["flags"])
+                wait_for(label + " monitoring", lambda: metric('up{job="offershield"}') == 1)
+                for service, container in preserved.items():
+                    assert compose("ps", "-q", service).strip() == container, (
+                        f"{service} was unexpectedly replaced"
+                    )
+                print(f"PASS: {label}: {expected}", flush=True)
+
+            switch(previous_image, previous_id, "historical image rollback")
+            switch(image, current_id, "candidate image restored")
     except Exception:
         # Only synthetic inputs were used; do not print environment/config.
         try:
@@ -200,12 +241,16 @@ def main():
             pass
         raise
     finally:
+        os.environ["OFFERSHIELD_IMAGE"] = image
         compose("down", "-v", "--remove-orphans")
-        try:
-            run("docker", "image", "rm", image)
-        except RuntimeError:
-            pass
+        for tag in (image, previous_image):
+            try:
+                run("docker", "image", "rm", tag)
+            except RuntimeError:
+                pass
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rollback-ref", help="Full ancestor SHA for a two-image source-build drill")
+    main(parser.parse_args().rollback_ref)

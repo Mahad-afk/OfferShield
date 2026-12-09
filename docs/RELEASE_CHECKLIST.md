@@ -37,7 +37,10 @@ The Compose gate runs `python scripts/smoke_stack.py` on a Linux Docker host.
 It checks private ports and networks, real Redis reads and recovery, receiver
 health, host CPU/RAM metrics, all six dashboard queries, and actual firing and
 resolved webhook delivery. This is a local staging/recovery check; it does not
-establish public hosting, external alert delivery or a two-image rollback.
+establish public hosting, external alert delivery. CI also requests the source-built historical image
+rollback described in [Compose](COMPOSE.md). Require the image-identity and
+health assertions for both switches; this is not a registry-digest or live-host
+rollback.
 
 After merge, check the `main` run and `publish-image`. That job checks the exact
 local image it pushes. Record the full commit tag and registry digest. Verify
