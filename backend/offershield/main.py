@@ -17,6 +17,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.responses import FileResponse, Response
 
+from offershield.reasoning import AIAdvice, AIReviewer, ReasoningUnavailable
 from offershield.rules import scan_listing
 from offershield.verification import (
     DomainVerification,
@@ -106,10 +107,16 @@ async def lifespan(application: FastAPI):
         ) as client:
             application.state.domain_verifier = DomainVerifier(client=client, cache=cache)
             application.state.lookup_gate = LookupGate()
+            application.state.ai_reviewer = AIReviewer.from_env(client)
+            application.state.ai_gate = LookupGate(
+                client_limit=2, global_limit=6, concurrency=1, max_clients=256,
+            )
             yield
     finally:
         application.state.domain_verifier = None
         application.state.lookup_gate = None
+        application.state.ai_reviewer = None
+        application.state.ai_gate = None
         if isinstance(cache, RedisCache):
             await cache.aclose()
 
@@ -153,6 +160,12 @@ class AnalyzeResponse(BaseModel):
     flags: list[RuleFlag]
     flag_count: int
     disclaimer: str
+
+
+class ReasoningRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    listing_text: Annotated[str, Field(min_length=20, max_length=5_000)]
+    consent_to_external_processing: Literal[True]
 
 
 class VerifyDomainRequest(BaseModel):
@@ -207,6 +220,38 @@ def analyze_listing(payload: AnalyzeRequest) -> AnalyzeResponse:
             "opportunity independently before sharing information or money."
         ),
     )
+
+
+@app.get("/api/v1/ai-status")
+def ai_status(request: Request) -> dict[str, bool]:
+    reviewer = getattr(request.app.state, "ai_reviewer", None)
+    return {"available": bool(reviewer is not None and reviewer.available)}
+
+
+@app.post("/api/v1/reasoning", response_model=AIAdvice)
+async def review_with_ai(payload: ReasoningRequest, request: Request) -> AIAdvice:
+    """The only listing-to-AI route, never invoked by ordinary analysis."""
+    reviewer = getattr(request.app.state, "ai_reviewer", None)
+    gate = getattr(request.app.state, "ai_gate", None)
+    if reviewer is None or not reviewer.available or gate is None:
+        raise HTTPException(status_code=503, detail="Optional AI review is not enabled.")
+    client = request.client.host if request.client else "unknown"
+    try:
+        gate.enter(client)
+    except LookupLimitExceeded as error:
+        raise HTTPException(
+            status_code=429, detail="AI request limit reached.",
+            headers={"Retry-After": str(error.retry_after)},
+        ) from error
+    try:
+        try:
+            return await reviewer.review(payload.listing_text)
+        except ReasoningUnavailable as error:
+            raise HTTPException(
+                status_code=503, detail="AI review was unavailable; use the rule findings."
+            ) from error
+    finally:
+        gate.leave()
 
 
 @app.post("/api/v1/verify-domain", response_model=DomainVerification)
