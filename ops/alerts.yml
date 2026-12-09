@@ -1,0 +1,10 @@
+groups:
+  - name: offershield
+    rules:
+      - alert: OfferShieldDown
+        expr: up{job="offershield"} == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "OfferShield metrics scrape failed"

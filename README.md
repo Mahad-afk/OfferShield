@@ -43,6 +43,10 @@ python scripts/smoke_container.py offershield-api:local
 docker run --rm -p 127.0.0.1:8000:8000 offershield-api:local
 ```
 
+## Local staging stack
+
+See [Compose staging and recovery](docs/COMPOSE.md) for the private cache, reverse proxy, monitoring and local alert drill. This is not a public deployment.
+
 ## What the checks mean
 
 - **Listing rules** identify supported payment requests, messaging-app contact,

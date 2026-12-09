@@ -28,10 +28,16 @@ docker build --pull -t offershield-api:local ./backend
 python scripts/smoke_container.py offershield-api:local
 ```
 
-Confirm `test-and-lint`, `frontend-smoke` and `container-smoke` succeed on the
+Confirm `test-and-lint`, `frontend-smoke`, `container-smoke` and `compose-smoke` succeed on the
 latest PR revision. The container job includes the critical-CVE Trivy gate. A
 missing, pending or failed job is not a passing gate. Do not weaken the scan or
 ignore an unfixed critical vulnerability to get a green result.
+
+The Compose gate runs `python scripts/smoke_stack.py` on a Linux Docker host.
+It checks private ports and networks, real Redis reads and recovery, receiver
+health, host CPU/RAM metrics, all six dashboard queries, and actual firing and
+resolved webhook delivery. This is a local staging/recovery check; it does not
+establish public hosting, external alert delivery or a two-image rollback.
 
 After merge, check the `main` run and `publish-image`. That job checks the exact
 local image it pushes. Record the full commit tag and registry digest. Verify

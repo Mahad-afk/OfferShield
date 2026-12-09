@@ -47,3 +47,18 @@
 - The first PR #3 CI run passed all 209 backend tests with real Redis, the non-root container smoke check (UID 999), and the critical-CVE scan. Chromium exercised the application flow but failed an assertion about the disabled fieldset. The corrected check verifies its native attribute and every actual form control; the latest PR revision must rerun successfully before merge.
 - A bounded live provider observation returned independent `unavailable / lookup_failed` results for RDAP and MX locally. CI records a separate main-only observation; fixture tests do not establish external-provider availability.
 - The Dec 8–10 release roadmap now separates software readiness, a registry image, a hosted deployment and a user pilot. Compose, private monitoring, tested alert delivery, optional AI and deployment/rollback remain follow-up work.
+
+## 2026-12-09
+
+- Resumed draft PR #4 and preserved its proxy/cache foundation. Added Prometheus, Grafana, Alertmanager, a bounded private webhook receiver, and a Compose outage/recovery smoke gate required before publication.
+- The earlier PR head `241b120` passed the three existing CI jobs, which did not exercise Compose. Docker is unavailable locally and the GitHub hostname did not resolve from the editing environment. The new stack is unverified until the new CI job executes. No public deployment or live AI integration is claimed.
+- Next: inspect compose-smoke, fix actual failures, verify all gates and then consider merge. Keep external deployment/rollback and provider credentials separate.
+
+### Complete monitoring and receiver health
+
+- Inspected CI run [48232374651](https://github.com/Mahad-afk/OfferShield/actions/runs/48232374651): the Compose outage/recovery drill, browser and container checks passed. Ruff rejected an unused suppression and an implicit subprocess check setting, so backend tests did not run. Fixed both lint errors without changing the gate.
+- Found that the private alert receiver inherited the API image's port-8000 health check. Added its own port-9095 health endpoint and Compose override, with 13 HTTP regressions covering health, firing/resolution, malformed or oversized bodies, private-label logging and atomic rejection of invalid batches.
+- Added a non-root, private Node Exporter with read-only host mounts and CPU/memory collectors, plus host CPU/RAM dashboard panels. The monitoring network is internal. The API error panel shows zero only while its scrape is healthy.
+- Expanded the real Compose gate to check receiver health, exporter collector success, private networks and finite data for all six dashboard queries. It still exercises real Redis fallback/recovery and actual firing/resolved webhook delivery.
+- Local validation: Ruff passed; 221 tests passed and one real-Redis test skipped because no Redis server is installed. One dependency deprecation warning remains. Docker is unavailable locally; the updated Compose behavior and complete 222-test suite must pass on the new GitHub Actions revision before merge. PR #4 records the latest CI evidence.
+- The next CI run [48234132587](https://github.com/Mahad-afk/OfferShield/actions/runs/48234132587) passed all 222 tests, the browser and the container/Trivy gates. Its Compose gate caught missing loopback bindings after making monitoring internal. Added a separate admin bridge for Prometheus/Grafana while retaining their explicit loopback bindings and the private monitoring network; their outbound-connectivity boundary is documented. The port assertion now names the affected service. The corrected revision must pass the complete gate before merge.
