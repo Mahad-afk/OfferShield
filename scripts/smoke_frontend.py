@@ -341,6 +341,92 @@ def browser_checks(base_url: str, artifacts: Path | None) -> None:
             assert not page_errors, page_errors
             assert not external_requests, external_requests
 
+            examples_payment = "Remote assistant internship — synthetic example.\n\nHelp with scheduling and basic admin. Pay a registration fee before starting, then message our coordinator on Telegram to receive your first tasks."
+
+            # No listing text leaves through the optional AI route automatically.
+            ai_requests = []
+            page.route(
+                "**/api/v1/reasoning",
+                lambda route: (
+                    ai_requests.append(route.request.post_data_json),
+                    route.fulfill(status=503, body="AI is not configured"),
+                ),
+            )
+            check_example("Ordinary internship", set())
+            expect(page.locator("#ai-controls")).to_be_hidden()
+            expect(page.locator("#ai-availability")).to_contain_text("disabled")
+            assert not ai_requests
+            page.unroute("**/api/v1/reasoning")
+
+            # This is a synthetic browser-only simulation: it does not enable
+            # paid inference or make any real provider calls.
+            page.route(
+                "**/api/v1/ai-status",
+                lambda route: route.fulfill(
+                    status=200, content_type="application/json",
+                    body='{"available":true}',
+                ),
+            )
+            consented_requests = []
+            ai_mode = "ok"
+            ai_text = "registration fee"
+
+            def mock_ai(route):
+                consented_requests.append(route.request.post_data_json)
+                if ai_mode == "rate":
+                    route.fulfill(status=429, headers={"Retry-After": "19"},
+                                  body="Rate limit")
+                    return
+                route.fulfill(status=200, content_type="application/json", body=json.dumps({
+                    "findings": [{
+                        "quote": ai_text,
+                        "reason": "<img id='unsafe-ai'>This fee needs independent checking.",
+                        "question": "Is the fee listed on the official careers website?",
+                        "start": route.request.post_data_json["listing_text"].index(ai_text),
+                        "end": route.request.post_data_json["listing_text"].index(ai_text) + len(ai_text),
+                    }],
+                    "disclaimer": "AI questions are not proof of fraud.",
+                }))
+
+            page.route("**/api/v1/reasoning", mock_ai)
+            page.reload()
+            check_example(
+                "Payment request",
+                {"upfront_payment", "messaging_app_contact", "free_email_domain"},
+            )
+            expect(page.locator("#ai-controls")).to_be_visible()
+            expect(page.locator("#request-ai")).to_be_disabled()
+            assert not consented_requests, "Normal rule scan must never trigger AI"
+            page.locator("#ai-consent").check()
+            expect(page.locator("#request-ai")).to_be_enabled()
+            page.locator("#request-ai").click()
+            expect(page.locator("#ai-findings")).to_contain_text("registration fee")
+            expect(page.locator("#ai-findings")).to_contain_text("independent checking")
+            expect(page.locator("#unsafe-ai")).to_have_count(0)
+            expect(page.locator("#ai-consent")).not_to_be_checked()
+            assert consented_requests == [{
+                "listing_text": examples_payment,
+                "consent_to_external_processing": True,
+            }], "AI should receive only the consented listing text"
+            with page.expect_download() as ai_download:
+                page.locator("#download-button").click()
+            ai_notes = Path(ai_download.value.path()).read_text(encoding="utf-8")
+            assert "OPTIONAL AI QUESTIONS" in ai_notes
+            assert "AI suggestion (unverified)" in ai_notes
+
+            ai_mode = "rate"
+            page.locator("#ai-consent").check()
+            page.locator("#request-ai").click()
+            expect(page.locator("#ai-error")).to_contain_text("19 seconds")
+            assert not page.locator("#ai-findings").inner_text().strip()
+            page.locator("#listing-text").fill(
+                "Edited internship listing with ordinary conditions and duties."
+            )
+            expect(page.locator("#results")).to_be_hidden()
+            expect(page.locator("#ai-consent")).not_to_be_checked()
+            expect(page.locator("#ai-findings")).to_be_empty()
+            page.unroute("**/api/v1/reasoning")
+            page.unroute("**/api/v1/ai-status")
             no_js_context = browser.new_context(java_script_enabled=False)
             try:
                 no_js_page = no_js_context.new_page()

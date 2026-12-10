@@ -63,7 +63,8 @@ See [Compose staging and recovery](docs/COMPOSE.md) for the private cache, rever
   Checking a box records your decision; it is not an automated verification.
 
 The optional AI adapter is present as a separately consented, operator-enabled
-API endpoint. It is **disabled by default** and not used by this frontend; no
+API endpoint. It is **disabled by default**; the frontend shows a separate
+consent-only action when an operator enables it. No
 paid provider call has been validated. The standard scanner and domain checks
 never send listing text to an AI provider. See [AI boundaries](docs/AI_REVIEW.md).
 Employer identity checks remain unconnected. The earlier schema in `schemas/`

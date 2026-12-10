@@ -44,12 +44,13 @@ the fictional employer named in a sample.
 The rule scan covers payment language, messaging-app mentions, a small
 free-email-provider list, and comparisons of supplied email and company
 domains. A separate optional action requests public registration and DNS MX
-facts. AI reasoning and employer identity checks are **not connected**. A rule
+facts. Optional AI reasoning uses a separate consent-only endpoint and is **disabled by default**; no live provider test has been completed. Employer identity checks are **not connected**. A rule
 match needs context; the absence of a match does not establish that an offer
 is safe.
 
 The browser posts the listing to the same server at `/api/v1/analyze`. This
-app does not save listings or send them to an AI provider. An explicit lookup
+app does not save listings; only the separate, explicitly consented optional
+AI action can send a listing to an AI provider when enabled by the operator. An explicit lookup
 posts one selected field to `/api/v1/verify-domain`; the server extracts domain
 names before contacting external DNS and RDAP providers. The listing, email
 local part and URL path are not sent to those providers. The server can cache
@@ -60,6 +61,26 @@ local storage; they reset on reload or when inputs change. Editing also aborts
 an outstanding browser lookup and ignores any late response. Export is an
 explicit local download and includes the submitted text plus returned domain
 facts or failed-request notes. Export is disabled while a lookup is pending.
+
+## Optional AI consented review
+
+The page checks `GET /api/v1/ai-status` without sending any listing or contact
+details. When disabled or unavailable, it hides the consent controls and the
+ordinary rule scan continues to work. If an operator explicitly enables a
+compatible provider, the page displays a separate checkbox explaining that
+the **listing text** (not the recruiter email or company website) will be sent
+to OpenAI. The request button stays disabled until the person checks the box
+for the current review. Each request consumes consent; editing or loading a
+new listing clears it and aborts the prior request.
+
+The frontend validates returned quotes and offsets before displaying
+model-generated questions as plain text. Failure, refusal, timeouts and
+rate limits are reported without turning them into risk judgments. AI
+suggestions and their disclaimer may be included in a *local* review-notes
+download only when requested. A no-findings response is never described
+as safe. The browser test simulates enabled provider responses; no real
+paid provider path or public deployment has been validated. See
+[AI_REVIEW.md](AI_REVIEW.md) for limits.
 
 ## Reading public domain facts
 
