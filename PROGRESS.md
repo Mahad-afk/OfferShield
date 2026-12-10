@@ -87,3 +87,9 @@
 - Keep the default provider-disabled mode and separate external-hosting and
   live-provider gates. Require Ruff, backend/Redis, Chromium, container/Trivy,
   Compose, and post-merge publishing checks before considering this work released.
+
+### Release evidence and reproducible digest check
+
+- Independently inspected main run [48560956699](https://github.com/Mahad-afk/OfferShield/actions/runs/48560956699) at `f709ad6d9f9a7c5bc11a70d06b5926588410b615`: all five jobs passed; backend log reports 244 tests, one warning. Verified the publishing log's digest and Compose firing/resolved and historical rollback messages.
+- Added a revision-specific [release evidence record](docs/RELEASE_2026-12-10.md) and offline consistency-check CLI, which rejects wrong SHA, stale attempt, missing or failed gates and ambiguous publication digests. Local targeted suite: 19 passed after correcting a regex boundary that initially skipped adjacent conflicting lines. Full PR CI remains required.
+- No GitHub Releases tag, live hosting, anonymous registry pull, paid inference or real user pilot is claimed. No Docker or GitHub DNS in the editing environment. Next: verify this PR and then proceed to the researched RestoreDrill candidate if repository creation is supported; otherwise preserve a tested standalone prototype.
