@@ -21,6 +21,16 @@
     company: document.querySelector("#verify-company"),
     email: document.querySelector("#verify-email"),
   };
+  const aiAvailability = document.querySelector("#ai-availability");
+  const aiControls = document.querySelector("#ai-controls");
+  const aiConsent = document.querySelector("#ai-consent");
+  const aiButton = document.querySelector("#request-ai");
+  const aiStatus = document.querySelector("#ai-status");
+  const aiError = document.querySelector("#ai-error");
+  const aiFindings = document.querySelector("#ai-findings");
+  const aiSizeNote = document.querySelector("#ai-size-note");
+  let aiAvailable = false;
+  let aiRequest = null;
   const checkboxes = [...document.querySelectorAll("#verification-checklist input")];
   let review = null;
   let domainRequest = null;
@@ -85,6 +95,13 @@
   function resetReview(message = "", resetChecklist = true) {
     if (domainRequest) domainRequest.controller.abort();
     domainRequest = null;
+    if (aiRequest) aiRequest.controller.abort();
+    aiRequest = null;
+    aiConsent.checked = false;
+    aiFindings.replaceChildren();
+    aiStatus.textContent = "No AI request made.";
+    aiError.hidden = true;
+    aiError.textContent = "";
     review = null;
     results.hidden = true;
     flagList.replaceChildren();
@@ -97,6 +114,7 @@
     domainError.textContent = "";
     domainStatus.textContent = "No external lookups requested.";
     updateDomainButtons();
+    updateAIButton();
     if (resetChecklist) {
       checkboxes.forEach((checkbox) => { checkbox.checked = false; });
       updateChecklist();
@@ -125,6 +143,125 @@
         ["code", "severity", "evidence", "explanation"].every(
           (key) => typeof flag[key] === "string"
         ));
+  }
+
+  function updateAIButton() {
+    const tooLong = Boolean(review && review.payload.listing_text.length > 5000);
+    aiSizeNote.hidden = !tooLong;
+    aiButton.disabled = !aiAvailable || !review || !aiConsent.checked ||
+      Boolean(aiRequest) || tooLong;
+    aiButton.textContent = aiRequest ? "Requesting additional questions…" :
+      "Request optional AI questions";
+    aiControls.setAttribute("aria-busy", String(Boolean(aiRequest)));
+  }
+
+  async function loadAIAvailability() {
+    // This request contains no listing or contact fields. Fail closed on any
+    // networking error or unexpected response.
+    try {
+      const response = await fetch("/api/v1/ai-status", { cache: "no-store" });
+      const info = await response.json();
+      aiAvailable = response.ok && info && info.available === true;
+    } catch (_error) {
+      aiAvailable = false;
+    }
+    aiControls.hidden = !aiAvailable;
+    aiAvailability.textContent = aiAvailable ?
+      "Optional AI is configured. Use it only after removing personal information and confirming consent below. Your listing text will be sent to OpenAI." :
+      "Optional AI is disabled or unavailable. The normal rule scanner still works and never sends listings to AI.";
+    updateAIButton();
+  }
+
+  function isAIAdvice(data, sourceText) {
+    return data && typeof data.disclaimer === "string" &&
+      Array.isArray(data.findings) && data.findings.length <= 3 &&
+      data.findings.every((finding) => finding &&
+        ["quote", "reason", "question"].every((key) =>
+          typeof finding[key] === "string" && finding[key].length > 0
+        ) && Number.isInteger(finding.start) && finding.start >= 0 &&
+        Number.isInteger(finding.end) && finding.end > finding.start &&
+        finding.end <= sourceText.length &&
+        sourceText.slice(finding.start, finding.end) === finding.quote);
+  }
+
+  function renderAIAdvice(advice) {
+    aiFindings.replaceChildren();
+    if (!advice.findings.length) {
+      aiFindings.append(textElement("p", "ai-caution",
+        "AI returned no additional questions. That does not mean the offer is safe."));
+    }
+    for (const item of advice.findings) {
+      const card = document.createElement("article");
+      card.className = "ai-finding";
+      card.append(
+        textElement("h4", "", "One point to verify"),
+        textElement("p", "evidence-label", "Exact listing text"),
+        textElement("code", "flag-evidence", item.quote),
+        textElement("p", "ai-reason", item.reason),
+        textElement("p", "ai-question", "Ask independently: " + item.question),
+      );
+      aiFindings.append(card);
+    }
+    aiFindings.append(textElement("p", "ai-caution", advice.disclaimer));
+  }
+
+  async function requestAI() {
+    if (!aiAvailable || !review || !aiConsent.checked || aiRequest ||
+        review.payload.listing_text.length > 5000) return;
+    const targetReview = review;
+    const controller = new AbortController();
+    aiRequest = { controller };
+    aiConsent.checked = false; // Every request requires a fresh affirmative choice.
+    aiFindings.replaceChildren();
+    aiError.hidden = true;
+    aiError.textContent = "";
+    aiStatus.textContent = "Requesting optional AI questions…";
+    updateAIButton();
+    const timeout = window.setTimeout(() => controller.abort(), 10000);
+    let failure = "AI review could not be completed. Your rule findings are still available.";
+    try {
+      const response = await fetch("/api/v1/reasoning", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        // Do not include recruiter email or company website in AI requests.
+        body: JSON.stringify({
+          listing_text: targetReview.payload.listing_text,
+          consent_to_external_processing: true,
+        }),
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        if (response.status === 429) {
+          const after = response.headers.get("Retry-After");
+          failure = after && /^\d{1,6}$/.test(after) ?
+            "AI request limit reached. Try again after " + Number(after) + " seconds." :
+            "AI request limit reached. Try again later.";
+        }
+        throw new Error("AI returned HTTP " + response.status);
+      }
+      const advice = await response.json();
+      if (!isAIAdvice(advice, targetReview.payload.listing_text)) {
+        throw new Error("Unusable AI response");
+      }
+      if (review !== targetReview) return;
+      targetReview.aiAdvice = advice;
+      renderAIAdvice(advice);
+      aiStatus.textContent = "Optional AI response received. Treat every suggestion as unverified.";
+    } catch (error) {
+      if (review !== targetReview) return;
+      aiStatus.textContent = "";
+      aiError.textContent = error.name === "AbortError" ?
+        "Optional AI timed out. No new findings were recorded." : failure;
+      aiError.hidden = false;
+      aiError.focus();
+    } finally {
+      window.clearTimeout(timeout);
+      if (aiRequest && aiRequest.controller === controller) {
+        aiRequest = null;
+        updateAIButton();
+      }
+    }
   }
 
   function updateDomainButtons() {
@@ -346,6 +483,7 @@
     document.querySelector("#result-disclaimer").textContent = analysis.disclaimer;
     results.hidden = false;
     updateDomainButtons();
+    updateAIButton();
     status.textContent = "Check complete. " + resultTitle.textContent + ".";
     resultTitle.focus();
   }
@@ -430,6 +568,8 @@
     listing.focus();
   });
 
+  aiConsent.addEventListener("change", updateAIButton);
+  aiButton.addEventListener("click", requestAI);
   checkboxes.forEach((checkbox) => checkbox.addEventListener("change", updateChecklist));
   for (const [kind, button] of Object.entries(domainButtons)) {
     button.addEventListener("click", () => lookupDomain(kind));
@@ -445,7 +585,9 @@
       "SCOPE",
       "Rule matches need context; no matches does not mean an offer is safe.",
       "Public domain facts are requested separately; their status is recorded below.",
-      "Not checked: employer identity or AI reasoning. No individual mailbox is verified.",
+      review.aiAdvice ?
+        "Not checked: employer identity. AI questions are unverified; no individual mailbox is verified." :
+        "Not checked: employer identity or AI reasoning. No individual mailbox is verified.",
       "",
       "SUBMITTED DETAILS",
       "Recruiter email: " + (payload.recruiter_email || "Not supplied"),
@@ -466,7 +608,23 @@
       );
     }
     if (analysis.flag_count === 0) lines.push("No rules matched.");
-    lines.push("", analysis.disclaimer, "", "EXTERNAL DOMAIN CHECKS");
+    lines.push("", analysis.disclaimer, "", "OPTIONAL AI QUESTIONS");
+    if (!review.aiAdvice) {
+      lines.push("Not requested or no valid response.");
+    } else {
+      for (const item of review.aiAdvice.findings) {
+        lines.push(
+          "", "Quoted listing text: " + item.quote,
+          "AI suggestion (unverified): " + item.reason,
+          "Question to check: " + item.question,
+        );
+      }
+      if (!review.aiAdvice.findings.length) {
+        lines.push("AI returned no questions. This does not imply the offer is safe.");
+      }
+      lines.push(review.aiAdvice.disclaimer);
+    }
+    lines.push("", "EXTERNAL DOMAIN CHECKS");
     for (const kind of ["company", "email"]) {
       lines.push("", kind === "company" ? "Company website domain" : "Recruiter email domain");
       const facts = review.domainChecks[kind];
@@ -511,4 +669,5 @@
   updateCount();
   resetReview();
   fields.disabled = false;
+  loadAIAvailability();
 })();

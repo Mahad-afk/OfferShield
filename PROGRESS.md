@@ -74,3 +74,16 @@
 - Added a separately gated API adapter for explicit, consented AI review; defaults off, with no provider URL supplied by users, at most three server-validated exact listing quotes, request budgets and timeouts. Existing listing analysis and domain checks never invoke the adapter.
 - Local, no-network evidence: 12 HTTPX MockTransport adapter tests passed. The new API consent/rate-limit regression suite, full backend tests, browser, Docker and Compose checks must pass on PR CI before merge. No real paid provider inference, public consent UI, or identity verification is claimed.
 - Next: inspect the draft PR's full CI result, fix any failures, and keep the endpoint disabled for public use pending authenticated quotas and a real-provider contract test.
+
+## 2026-12-10 — Separate optional AI consent UI (PR pending)
+
+- Added a distinct, operator-gated AI questions panel: no listing is sent for
+  an ordinary scan, and every optional AI call requires affirmative per-request
+  consent. Only the listing text is transmitted; recruiter email and company
+  URL are excluded. Editing aborts and clears the request, status and advice.
+- The browser suite now simulates both unavailable and enabled AI, verifies
+  consent, bounded payload, safe text rendering, local export, and rate failures.
+  This is browser/mock validation, not proof of live paid provider inference.
+- Keep the default provider-disabled mode and separate external-hosting and
+  live-provider gates. Require Ruff, backend/Redis, Chromium, container/Trivy,
+  Compose, and post-merge publishing checks before considering this work released.

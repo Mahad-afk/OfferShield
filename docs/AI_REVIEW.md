@@ -2,7 +2,9 @@
 
 This is a provider adapter with synthetic/mock tests only. There is no real
 provider credential, live inference validation, or public AI deployment.
-The public frontend does not invoke this API and keeps AI labelled unavailable.
+The public frontend polls only the availability status on page load. If the
+operator enabled the adapter, the UI exposes a separate consent checkbox and
+manual request button, with no automatic provider invocation.
 The ordinary listing scan and domain lookup routes never send listing text to AI.
 
 ## Activation and privacy
@@ -44,7 +46,8 @@ the same ASGI connection address; forwarded client headers are not trusted.
 
 Run the backend test suite and Ruff. The AI tests use HTTPX MockTransport
 and fake API reviewers; they never contact a real provider or spend money.
-A live, explicitly authorized provider test and consented frontend must pass
+A live, explicitly authorized provider test and the consented frontend's real
+provider path must pass
 before advertising AI as a working public feature.
 
 Official contract: https://developers.openai.com/api/reference/resources/responses/methods/create

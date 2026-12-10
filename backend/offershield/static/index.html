@@ -96,7 +96,22 @@
               <p class="result-summary" id="result-summary"></p>
               <div class="flag-list" id="flag-list"></div>
               <p class="result-disclaimer" id="result-disclaimer"></p>
-              <p class="scope-note">Rules can miss problems and match innocent wording. AI reasoning and employer identity checks are unavailable.</p>
+              <p class="scope-note">Rules can miss problems and match innocent wording. AI is optional, separate and disabled unless configured by the operator; it cannot verify an employer.</p>
+
+              <section class="ai-panel" id="ai-panel" aria-labelledby="ai-title">
+                <p class="eyebrow">Optional, separate review</p>
+                <h3 id="ai-title">Ask AI for questions to check</h3>
+                <p class="ai-intro">AI suggestions are not evidence of fraud or employer verification. This step is never part of the normal rule scan.</p>
+                <p id="ai-availability" class="ai-availability" role="status">Checking whether optional AI is available…</p>
+                <div id="ai-controls" hidden>
+                  <label class="ai-consent" for="ai-consent"><input id="ai-consent" type="checkbox"><span>I agree to send <strong>this listing text</strong> to an external OpenAI service for this request. I have removed private information and understand that suggestions may be wrong.</span></label>
+                  <p id="ai-size-note" class="field-hint" hidden>Optional AI accepts up to 5,000 characters. Shorten the listing and run the rule scan again.</p>
+                  <button class="button button-secondary" id="request-ai" type="button" disabled>Request optional AI questions</button>
+                </div>
+                <p class="live-message" id="ai-status" role="status" aria-live="polite">No AI request made.</p>
+                <p class="message error-message" id="ai-error" role="alert" tabindex="-1" hidden></p>
+                <div class="ai-findings" id="ai-findings"></div>
+              </section>
 
               <section class="domain-panel" id="domain-panel" aria-labelledby="domain-title">
                 <p class="eyebrow">Optional next step</p>
@@ -131,7 +146,7 @@
                 </div>
                 <div>
                   <dt><span class="capability-marker muted-marker" aria-hidden="true">—</span> Not connected</dt>
-                  <dd>AI reasoning and employer identity checks. Domain facts do not verify a recruiter or a particular mailbox.</dd>
+                  <dd>Employer identity checks. AI is disabled by default and requires a separate, consented request if configured.</dd>
                 </div>
               </dl>
             </section>
