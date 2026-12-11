@@ -17,11 +17,11 @@ DIGEST = "sha256:" + "b" * 64
 
 @pytest.fixture
 def inputs():
-    run = dict(id=12, run_attempt=2, head_sha=SHA, head_branch="main", event="push",
-               path=".github/workflows/tests.yml", status="completed", conclusion="success",
-               repository={"full_name": "Mahad-afk/OfferShield"})
-    jobs = [dict(id=index, run_id=12, run_attempt=2, head_sha=SHA, name=name,
-                 status="completed", conclusion="success")
+    run = {"id": 12, "run_attempt": 2, "head_sha": SHA, "head_branch": "main", "event": "push",
+           "path": ".github/workflows/tests.yml", "status": "completed", "conclusion": "success",
+           "repository": {"full_name": "Mahad-afk/OfferShield"}}
+    jobs = [{"id": index, "run_id": 12, "run_attempt": 2, "head_sha": SHA, "name": name,
+             "status": "completed", "conclusion": "success"}
             for index, name in enumerate(sorted(EVIDENCE.GATES), 1)]
     return run, {"total_count": len(jobs), "jobs": jobs}, f"{SHA}: digest: {DIGEST} size: 856\n"
 
